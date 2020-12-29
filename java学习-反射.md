@@ -12,6 +12,195 @@
 
 ## 常见使用
 ### 动态获取对象类型
+```
+package com.hangzhou.life;
+
+public class DaoInitialTest {
+
+
+    public interface TestDao{
+        int updateRecord(String testDesc);
+    }
+
+    public static class MySqlTestDao implements TestDao{
+
+        public int updateRecord(String testDesc) {
+            System.out.println("test mysql" + testDesc);
+            return 1;
+        }
+    }
+
+    public static class OracleTestDao implements TestDao{
+
+        public int updateRecord(String testDesc) {
+            System.out.println("test oracle" + testDesc);
+            return 1;
+        }
+    }
+
+    public static void main(String[] args) {
+        TestDao testDao = null;
+        if(useMysqlDB()){
+            testDao = new MySqlTestDao();
+        }else if(useOracleDB()){
+            testDao = new OracleTestDao();
+        }
+        System.out.println(testDao.getClass().getName());
+        // 这一行的输出是：com.hangzhou.life.DaoInitialTest$OracleTestDao
+    }
+
+
+    private static Boolean useMysqlDB(){
+        // 这里要根据配置检查是否使用mysql，演示代码
+        return Boolean.FALSE;
+    }
+    private static Boolean useOracleDB(){
+        // 这里要根据配置检查是否使用mysql，演示代码
+        return Boolean.TRUE;
+    }
+}
+```
 ### 不感知对象类型的前提下设置对象的某些字段值
+```
+
+    public static class OracleTestDao implements TestDao{
+
+        private String DB_URL = "NONE";
+
+        public int updateRecord(String testDesc) {
+            System.out.println("test oracle" + testDesc);
+            return 1;
+        }
+
+        public String getDbUrl(){
+            return DB_URL;
+        }
+    }
+
+    public static void main(String[] args) {
+        OracleTestDao testDao = new OracleTestDao();
+        try {
+            System.out.println("before:" + testDao.getDbUrl());
+            Class clazz = testDao.getClass();
+            Field field = clazz.getDeclaredField("DB_URL");
+            field.setAccessible(Boolean.TRUE);
+            field.set(testDao, "Modify DB URL");
+            System.out.println("after:" + testDao.getDbUrl());
+        }catch (Exception ex){
+
+        }
+    }
+```
 ### 动态调用指定方法
+```
+package com.hangzhou.life;
+
+import java.lang.reflect.Field;
+import java.lang.reflect.Method;
+
+public class DaoInitialTest {
+
+
+    public interface TestDao{
+        int updateRecord(String testDesc);
+    }
+
+    public static class MySqlTestDao implements TestDao{
+
+        public int updateRecord(String testDesc) {
+            System.out.println("test mysql" + testDesc);
+            return 1;
+        }
+    }
+
+    public static class OracleTestDao implements TestDao{
+
+        private String DB_URL = "NONE";
+
+        public int updateRecord(String testDesc) {
+            System.out.println("test oracle" + testDesc);
+            return 1;
+        }
+
+        public String getDbUrl(){
+            return DB_URL;
+        }
+
+        public String checkDbUrl(){
+            if("NONE".equalsIgnoreCase(DB_URL)){
+                return "NotSet";
+            }
+            return "SetTo:" + DB_URL;
+        }
+    }
+
+    public static void main(String[] args) {
+        OracleTestDao testDao = new OracleTestDao();
+        try {
+            Method method = OracleTestDao.class.getDeclaredMethod("checkDbUrl");
+            String checkVal = (String)method.invoke(testDao);
+            System.out.println("before:" + checkVal);
+            testDao.DB_URL = "CHANGE";
+            checkVal = (String)method.invoke(testDao);
+            System.out.println("after:" + checkVal);
+        }catch (Exception ex){
+
+        }
+    }
+
+}
+```
 ### 动态创建对象
+```
+package com.hangzhou.life;
+
+import java.lang.reflect.Field;
+
+public class DaoInitialTest {
+
+
+    public interface TestDao{
+        int updateRecord(String testDesc);
+    }
+
+    public static class MySqlTestDao implements TestDao{
+
+        public int updateRecord(String testDesc) {
+            System.out.println("test mysql" + testDesc);
+            return 1;
+        }
+    }
+
+    public static class OracleTestDao implements TestDao{
+
+        private String DB_URL = "NONE";
+
+        public int updateRecord(String testDesc) {
+            System.out.println("test oracle" + testDesc);
+            return 1;
+        }
+
+        public String getDbUrl(){
+            return DB_URL;
+        }
+    }
+
+    public static void main(String[] args) {
+        OracleTestDao testDao = null;
+        Class clazz = OracleTestDao.class;
+        try {
+            testDao = (OracleTestDao)clazz.newInstance();
+            System.out.println("before:" + testDao.getDbUrl());
+            clazz.newInstance();
+            Field field = clazz.getDeclaredField("DB_URL");
+            field.setAccessible(Boolean.TRUE);
+            field.set(testDao, "Modify DB URL");
+            System.out.println("after:" + testDao.getDbUrl());
+        }catch (Exception ex){
+
+        }
+    }
+
+}
+
+```
